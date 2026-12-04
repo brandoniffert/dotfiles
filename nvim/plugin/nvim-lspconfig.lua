@@ -29,13 +29,28 @@ local servers = {
   "lua_ls",
   "svelte",
   "tailwindcss",
-  "tofu_ls",
+  "terraformls",
   "vtsls",
   "yamlls",
 }
 
+-- Function cmds can't be pre-checked by nvim: a missing binary warns on every
+-- matching buffer instead of being skipped. Only global installs are checked
+local function_cmd_bins = {
+  astro = "astro-ls",
+  cssls = "vscode-css-language-server",
+  eslint = "vscode-eslint-language-server",
+  jsonls = "vscode-json-language-server",
+  svelte = "svelteserver",
+  tailwindcss = "tailwindcss-language-server",
+  yamlls = "yaml-language-server",
+}
+
 for _, server in pairs(servers) do
-  vim.lsp.enable(server)
+  local bin = function_cmd_bins[server]
+  if not bin or vim.fn.executable(bin) == 1 then
+    vim.lsp.enable(server)
+  end
 end
 
 local _document_color_enabled = false
