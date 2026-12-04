@@ -1,26 +1,20 @@
 vim.pack.add({
-  { src = "https://github.com/mgalliou/blink-cmp-tmux" },
   { src = "https://github.com/saghen/blink.cmp", version = vim.version.range("1.x") },
 })
 
 require("blink.cmp").setup({
   sources = {
-    default = { "lazydev", "lsp", "buffer", "snippets", "path", "tmux" },
+    default = { "lazydev", "lsp", "buffer", "snippets", "path", "rex" },
     providers = {
       lazydev = {
         name = "LazyDev",
         module = "lazydev.integrations.blink",
         score_offset = 100,
       },
-      tmux = {
-        module = "blink-cmp-tmux",
-        name = "tmux",
-        opts = {
-          panes = "window",
-          capture_history = false,
-          triggered_only = false,
-          trigger_chars = { "." },
-        },
+      rex = {
+        module = "bti.blink_rex",
+        name = "rex",
+        opts = { trigger_chars = { "." } },
       },
     },
   },
