@@ -103,8 +103,6 @@ config_dots=(
 # macOS specific
 if [[ "$OSTYPE" == "darwin"* ]]; then
   config_dots+=(
-    k9s
-    kitty
     ghostty
     nvim-ephemeral
     sketchybar
