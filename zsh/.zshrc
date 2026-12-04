@@ -50,6 +50,7 @@ setopt SHARE_HISTORY        # Share history between sessions
 #------------------------------------------------------------------------------
 
 export HISTFILE="$XDG_DATA_HOME"/zsh/history
+[[ -d "${HISTFILE:h}" ]] || mkdir -p "${HISTFILE:h}"
 export HISTORY_IGNORE="fg"
 export HISTSIZE=120000
 export SAVEHIST=100000
@@ -243,6 +244,9 @@ ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 [[ -r "$ZDOTDIR/themes/catppuccin_mocha-zsh-syntax-highlighting.zsh" ]] &&
   source "$ZDOTDIR/themes/catppuccin_mocha-zsh-syntax-highlighting.zsh"
 
+# Linux fzf script dir varies by distro: Arch, Debian/Ubuntu, Fedora
+_fzf_dir=(/usr/share/{fzf,doc/fzf/examples,fzf/shell}/key-bindings.zsh(N:h))
+
 # Using fzf-tab so don't use the default fzf completion
 if grep -q "fzf-tab" ${ZDOTDIR:-~}/.zsh_plugins.txt; then
   if [[ "$OSTYPE" == "darwin"* ]]; then
@@ -252,16 +256,17 @@ if grep -q "fzf-tab" ${ZDOTDIR:-~}/.zsh_plugins.txt; then
     [[ -r "/opt/homebrew/opt/fzf/shell/key-bindings.zsh" ]] &&
       source "/opt/homebrew/opt/fzf/shell/key-bindings.zsh"
   else
-    source /usr/share/fzf/key-bindings.zsh
+    (( $#_fzf_dir )) && source "$_fzf_dir[1]/key-bindings.zsh"
   fi
 else
   if [[ "$OSTYPE" == "darwin"* ]]; then
     source "${XDG_CONFIG_HOME}/fzf/fzf.zsh"
   else
-    source /usr/share/fzf/key-bindings.zsh
-    source /usr/share/fzf/completion.zsh
+    (( $#_fzf_dir )) && source "$_fzf_dir[1]/key-bindings.zsh"
+    [[ -r "$_fzf_dir[1]/completion.zsh" ]] && source "$_fzf_dir[1]/completion.zsh"
   fi
 fi
+unset _fzf_dir
 
 if command -v zoxide &> /dev/null; then
   eval "$(zoxide init zsh)"
