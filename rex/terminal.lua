@@ -1,11 +1,11 @@
 local float = require("float")
 
--- Scratch shell in a floating layer, at the focused pane's cwd
+-- Toggle a persistent scratch shell in a floating layer, opened at the focused pane's cwd
 rex.action({
   name = "float_terminal",
   title = "Floating Terminal",
   run = function(ctx)
-    float.open({
+    float.toggle(ctx, {
       label = "Terminal",
       options = { cwd = float.cwd(ctx) },
     })

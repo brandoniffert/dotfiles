@@ -15,12 +15,6 @@ for key, direction in pairs({ left = "left", right = "right", up = "up", down = 
   rex.bind("shift+" .. key, "pane.resize", { direction = direction, amount = 5 })
 end
 
--- raw NUL (ctrl+space); pane.send_key re-enters bindings and restarts the prefix
-bind("space", function(ctx)
-  rex.block.call("com.superlogical.terminal", "write", { block_id = ctx.block_id, data = "\0" })
-  return true
-end)
-
 -- Ctrl-l is taken by navigation, so clearing needs its own action
 rex.action({
   name = "clear_screen",
@@ -31,6 +25,33 @@ rex.action({
   end,
 })
 
+-- tmux last-window/switch-client -l: last pane outside this window, in any session.
+-- Without a cursor each call starts from the current focus, so repeats toggle
+-- (client.navigate.back keeps walking further back instead)
+rex.action({
+  name = "last_tab",
+  title = "Last Tab",
+  run = function(ctx)
+    local view, verr = rex.session.view({})
+    if not view then
+      rex.log("error", "last_tab: " .. verr)
+      return
+    end
+    local res, err = rex.call("focus_history.reverse", { not_window_id = view.active_window_id })
+    if not res then
+      rex.log("error", "last_tab: " .. err)
+      return
+    end
+    -- reverse moves focus but doesn't switch the client to another session
+    if res.reversed and res.session_id ~= ctx.session_id then
+      rex.client.queue("session.select", { session_id = res.session_id })
+    end
+  end,
+})
+
+-- tmux: bind-key C-Space last-window
+bind("space", "last_tab")
+bind("ctrl+space", "last_tab")
 bind("shift+;", "client.palette.toggle")
 bind("r", "client.config.reload")
 
@@ -46,6 +67,7 @@ bind("=", "pane.split.right")
 bind("-", "pane.split.down")
 bind("z", "pane.zoom")
 bind("x", "pane.close")
+bind("u", "session.undo_close")
 bind("]", "right_pane_third")
 bind("backspace", "pane.balance")
 bind("o", "client.prompt.previous")

@@ -1,6 +1,6 @@
 local float = require("float")
 
--- Lazygit in a floating layer, at the focused pane's cwd
+-- Toggle lazygit in a floating layer, at the focused pane's cwd
 rex.action({
   name = "lazygit",
   title = "Lazygit",
@@ -11,8 +11,9 @@ rex.action({
       return
     end
 
-    float.open({
+    float.toggle(ctx, {
       label = "lazygit",
+      key = cwd,
       options = { command = { "lazygit" }, cwd = cwd },
     })
   end,
