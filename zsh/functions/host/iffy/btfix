@@ -1,0 +1,17 @@
+# shellcheck shell=bash
+
+# Kill BTLEServer when it's spinning (BLE mice dead while still connected)
+
+emulate -L zsh
+
+local pid cpu
+pid=$(pgrep -x BTLEServer) || { print -u2 "BTLEServer not running"; return 1 }
+cpu=${$(ps -o %cpu= -p $pid)// /}
+
+if [[ $1 != -f ]] && (( cpu < 80 )); then
+  print "BTLEServer ($pid) at ${cpu}% CPU, not pegged. Use -f to kill anyway."
+  return 1
+fi
+
+print "BTLEServer ($pid) at ${cpu}% CPU, killing..."
+sudo kill -9 $pid && print "Killed. Click each mouse to reconnect."
