@@ -1,0 +1,65 @@
+["docker:init"]
+description = "Link overlay as the compose override (mode A), create .env, verify config"
+run = '''
+set -e
+if [ -f ../compose.local.yaml ]; then
+  link=compose.override.yaml
+  [ -f compose.yaml ] || [ -f compose.yml ] || link=docker-compose.override.yml
+  [ -L "$link" ] || ln -s ../compose.local.yaml "$link"
+fi
+[ -f .env ] || [ ! -f .env.example ] || cp .env.example .env
+docker compose config -q
+'''
+
+["docker:up"]
+description = "Start the stack (detached)"
+run = 'docker compose up -d'
+
+["docker:down"]
+description = "Stop the stack"
+run = 'docker compose down'
+
+["docker:ps"]
+description = "List services"
+run = 'docker compose ps'
+
+["docker:restart"]
+description = "Restart services [svc]"
+run = 'docker compose restart -t 2'
+
+# mise appends args to the last line, so branching on them needs a function.
+["docker:logs"]
+description = "Follow all logs, or pass your own args: [-f] [svc]"
+run = '''
+logs() {
+  if [ $# -eq 0 ]; then docker compose logs -f; else docker compose logs "$@"; fi
+}
+logs
+'''
+
+["docker:exec"]
+description = "Exec in a running service: <svc> <cmd>; no args lists running services"
+run = '''
+run_exec() {
+  if [ $# -gt 0 ]; then docker compose exec "$@"; return; fi
+  svcs=$(docker compose ps --services)
+  if [ -n "$svcs" ]; then printf 'Running services:\n%s\n' "$svcs"; else echo "No services are currently running"; fi
+}
+run_exec
+'''
+
+["docker:run"]
+description = "One-off command in a service: <svc> <cmd>"
+run = 'docker compose run --rm --no-deps'
+
+["docker:composer"]
+description = "Run composer in the php service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" composer'
+
+["docker:npm"]
+description = "Run npm in the node service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_NODE_SERVICE:-node}" npm'
+
+["docker:yarn"]
+description = "Run yarn in the node service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_NODE_SERVICE:-node}" yarn'

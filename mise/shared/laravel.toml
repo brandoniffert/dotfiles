@@ -1,0 +1,15 @@
+["docker:artisan"]
+description = "Run artisan in the php service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" php artisan'
+
+["docker:please"]
+description = "Run Statamic please in the php service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" php please'
+
+["docker:test"]
+description = "Run artisan test in the php service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" php artisan test'
+
+["docker:tinker"]
+description = "Open tinker in the php service"
+run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" php artisan tinker'
