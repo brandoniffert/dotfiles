@@ -11,6 +11,7 @@ CLAUDE.local.md
 AGENTS.local.md
 AGENTS.override.md
 compose.override.yaml
+docker-compose.override.yml
 mise.local.toml
 **/.claude/settings.local.json
 
