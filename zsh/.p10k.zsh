@@ -366,7 +366,12 @@
     if zsocket /var/run/docker.sock 2>/dev/null; then
       fd=$REPLY
       print -n "GET /containers/json?all=true&filters=$filter HTTP/1.0\r\nHost: docker\r\n\r\n" >&$fd
-      while IFS= read -r -u $fd line; do body=$line; done
+      # Stop after the body line instead of waiting for EOF: OrbStack keeps the socket open.
+      local in_body=0
+      while IFS= read -r -t 1 -u $fd line; do
+        if (( in_body )); then body=$line; break; fi
+        [[ $line == $'\r' ]] && in_body=1
+      done
       exec {fd}>&-
     fi
 
