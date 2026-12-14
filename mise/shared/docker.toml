@@ -52,9 +52,24 @@ run_exec
 description = "One-off command in a service: <svc> <cmd>"
 run = 'docker compose run --rm --no-deps'
 
+# The host's auth.json is mounted read-only into this one-off container only and
+# handed over as COMPOSER_AUTH, which works whatever the service's user and
+# Composer home are. Never mount it on a long-running service.
 ["docker:composer"]
-description = "Run composer in the php service"
-run = 'docker compose run --rm --no-deps "${PROJECT_DOCKER_PHP_SERVICE:-php}" composer'
+description = "Run composer in the php service, with the host's Composer auth"
+run = '''
+run_composer() {
+  auth="${COMPOSER_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/composer}/auth.json"
+  svc="${PROJECT_DOCKER_PHP_SERVICE:-php}"
+  if [ -f "$auth" ]; then
+    docker compose run --rm --no-deps -v "$auth:/run/host-composer-auth.json:ro" "$svc" \
+      sh -c 'COMPOSER_AUTH=$(cat /run/host-composer-auth.json) && export COMPOSER_AUTH && exec composer "$@"' composer "$@"
+  else
+    docker compose run --rm --no-deps "$svc" composer "$@"
+  fi
+}
+run_composer
+'''
 
 ["docker:npm"]
 description = "Run npm in the node service"
