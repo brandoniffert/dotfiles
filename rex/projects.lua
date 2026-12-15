@@ -45,12 +45,21 @@ end
 
 -- rex.exec only runs on the home server; list_dir reads the host's filesystem but needs
 -- one of its terminals, in a session this connection is attached to
+-- srv shares the app's connection, so detaching a session the app was already attached
+-- to would detach the app and break its panes
 local function remote_lister(srv, sessions)
   for _, s in ipairs(sessions) do
     local scope = { session_id = s.session_id }
-    if srv.call("session.attach", scope) then
+    local before = {}
+    for _, c in ipairs((srv.call("session.list_clients", scope) or {}).clients or {}) do
+      before[c.client_id or ""] = true
+    end
+    local attached = srv.call("session.attach", scope)
+    if attached then
       local function detach()
-        srv.call("session.detach", scope)
+        if not before[attached.client_id] then
+          srv.call("session.detach", scope)
+        end
       end
       local res = srv.call("session.list_blocks", scope) or {}
       for _, b in ipairs(res.blocks or {}) do
