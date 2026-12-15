@@ -1,5 +1,5 @@
 ["docker:init"]
-description = "Link overlay as the compose override (mode A), create .env, verify config"
+description = "Link overlay as the compose override (layered), create .env, verify config"
 run = '''
 set -e
 if [ -f ../compose.local.yaml ]; then
