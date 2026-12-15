@@ -14,6 +14,10 @@ if [[ -x /opt/homebrew/bin/brew ]]; then
   unset _brew_env
 fi
 
+if [[ -x /opt/homebrew/bin/orb ]]; then
+  source ~/.orbstack/shell/init.zsh 2>/dev/null || :
+fi
+
 # brew shellenv exports FPATH; un-export so nested shells don't inherit a
 # pre-populated fpath (masks compinit ordering bugs, churns .zcompdump)
 typeset +x FPATH
