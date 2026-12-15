@@ -1,7 +1,11 @@
 -- Server env may not have the shell's PROJECTS_HOME
 local root = os.getenv("PROJECTS_HOME") or (os.getenv("HOME") .. "/Projects")
 -- Actions always run on the home server, so other hosts' roots can't come from their env
-local remote_roots = { dev = "~/projects" }
+-- flat: projects are direct children of the root instead of group/name
+local remote_roots = {
+  dev = { path = "~/projects" },
+  projects = { path = "~/projects", flat = true },
+}
 
 local TERMINAL = "com.superlogical.terminal"
 
@@ -57,7 +61,8 @@ local function remote_lister(srv, sessions)
               block_id = b.block_id,
               path = path,
             }) or {}
-          end, detach
+          end,
+            detach
         end
       end
       detach()
@@ -69,7 +74,8 @@ local function remote_host(label)
   local srv = rex.server(label)
   local sessions = (srv.call("session.list", {}) or {}).sessions or {}
   local list, close = remote_lister(srv, sessions)
-  local base = list and list(remote_roots[label])
+  local cfg = remote_roots[label]
+  local base = list and list(cfg.path)
   if not base or base.status ~= "ok" then
     if close then
       close()
@@ -84,6 +90,12 @@ local function remote_host(label)
     open = sessions_by_label(sessions),
     projects = function()
       local projects = {}
+      if cfg.flat then
+        for _, entry in ipairs(base.entries or {}) do
+          table.insert(projects, entry.name)
+        end
+        return projects
+      end
       for _, group in ipairs(base.entries or {}) do
         for _, entry in ipairs(list(base.path .. "/" .. group.name).entries or {}) do
           table.insert(projects, group.name .. "/" .. entry.name)
@@ -121,11 +133,12 @@ local function project_items(all)
     end
     table.sort(projects)
     for _, project in ipairs(projects) do
-      local group, name = project:match("^(.-)/([^/]+)$")
+      local group = project:match("^(.*)/")
+      local subtitle = host.label and group and (host.label .. " · " .. group) or host.label or group
       table.insert(items, {
         id = host.label and (host.label .. ":" .. project) or project,
-        title = name,
-        subtitle = host.label and (host.label .. " · " .. group) or group,
+        title = project:match("[^/]+$"),
+        subtitle = subtitle,
         icon = host.label and "server" or "folder",
         detail = host.open[session_name(project)] and "open" or nil,
       })
@@ -134,7 +147,35 @@ local function project_items(all)
   return items
 end
 
-local function open_project(all, id)
+-- session.select via rex.client only finds sessions on the home server, so ask
+-- this app's own connection on the remote host to select it (needs Remote Control)
+local function app_on(call, label)
+  for _, c in ipairs((call("client.list", {}) or {}).clients or {}) do
+    if c.info and c.info.kind == "app" and c.info.label == label then
+      return c.client_id
+    end
+  end
+end
+
+local function select_remote(host, client_id, session_id)
+  local me = rex.call("client.inspect", { client_id = client_id })
+  local label = me and me.client.info and me.client.info.label
+  local remote_id = label and app_on(host.call, label)
+  if not remote_id then
+    rex.log("error", "project_sessions: app not connected to " .. host.label)
+    return
+  end
+  local _, err = host.call("client.perform", {
+    client_id = remote_id,
+    action = "session.select",
+    args = { session_id = session_id },
+  })
+  if err then
+    rex.log("error", "project_sessions: " .. err)
+  end
+end
+
+local function open_project(all, id, client_id)
   if not id then
     local items = project_items(all)
     if not items then
@@ -179,8 +220,9 @@ local function open_project(all, id)
     session_id = res.session_id
   end
 
-  -- session.select only finds sessions on the home server; switch to others by hand
-  if not host.label then
+  if host.label then
+    select_remote(host, client_id, session_id)
+  else
     rex.client.queue("session.select", { session_id = session_id })
   end
 end
@@ -191,9 +233,9 @@ rex.action({
   title = "Project Sessions",
   -- project: "group/name", or "host:group/name" for another host
   args = { project = "string?" },
-  run = function(_, args)
+  run = function(ctx, args)
     local all = hosts()
-    open_project(all, args.project)
+    open_project(all, args.project, ctx.client_id)
     for _, host in ipairs(all) do
       if host.close then
         host.close()
