@@ -10,4 +10,3 @@ git/config.homelab filter=git-crypt diff=git-crypt
 git/config.houseof207 filter=git-crypt diff=git-crypt
 git/config.trainor filter=git-crypt diff=git-crypt
 git/config.rvohealth filter=git-crypt diff=git-crypt
-sketchybar/plugins/omlx.sh filter=git-crypt diff=git-crypt
