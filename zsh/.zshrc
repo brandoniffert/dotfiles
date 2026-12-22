@@ -181,6 +181,9 @@ fi
 fpath=($_antidote_cache/*zsh-completions/src(N) $fpath)
 unset _antidote_cache
 
+# Docker Desktop's generated completions; must precede brew's static _docker
+fpath=($HOME/.docker/completions(N/) $fpath)
+
 fpath=($ZDOTDIR/completions $fpath)
 
 autoload -Uz compinit
