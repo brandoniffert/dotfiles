@@ -95,7 +95,6 @@ config_dots=(
   nvim
   rex
   ripgrep
-  tmux
   yazi
   zsh
 )
